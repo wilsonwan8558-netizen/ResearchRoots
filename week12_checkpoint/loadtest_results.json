@@ -1,0 +1,61 @@
+{
+ "config": {
+  "batching": "continuous",
+  "max_batch": 128,
+  "prefix_cache": true,
+  "weight_bits": 8,
+  "kv_bits": 16,
+  "replicas": 1
+ },
+ "gpu_price_hr": 3.99,
+ "results": [
+  {
+   "users": 1,
+   "p50_ttft_s": 0.019,
+   "p95_ttft_s": 0.019,
+   "p50_tpot_s": 0.0026,
+   "p95_tpot_s": 0.0027,
+   "cold_ttft_s": 0.128,
+   "tasks_done": 14,
+   "tokens_per_s": 212.8,
+   "kv_peak_frac": 0.017,
+   "tasks_per_hour": 420.0,
+   "cost_per_1k_busy": 9.5,
+   "meets_latency": true,
+   "meets_goodput": null,
+   "meets_slo": true
+  },
+  {
+   "users": 10,
+   "p50_ttft_s": 0.022,
+   "p95_ttft_s": 0.039,
+   "p50_tpot_s": 0.0039,
+   "p95_tpot_s": 0.0048,
+   "cold_ttft_s": 0.128,
+   "tasks_done": 103,
+   "tokens_per_s": 1462.0,
+   "kv_peak_frac": 0.136,
+   "tasks_per_hour": 3090.0,
+   "cost_per_1k_busy": 1.29,
+   "meets_latency": true,
+   "meets_goodput": true,
+   "meets_slo": true
+  },
+  {
+   "users": 100,
+   "p50_ttft_s": 0.274,
+   "p95_ttft_s": 1.109,
+   "p50_tpot_s": 0.0211,
+   "p95_tpot_s": 0.0535,
+   "cold_ttft_s": 0.128,
+   "tasks_done": 164,
+   "tokens_per_s": 2895.2,
+   "kv_peak_frac": 1.0,
+   "tasks_per_hour": 4920.0,
+   "cost_per_1k_busy": 0.81,
+   "meets_latency": true,
+   "meets_goodput": true,
+   "meets_slo": true
+  }
+ ]
+}

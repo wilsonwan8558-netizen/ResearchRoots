@@ -1,0 +1,25 @@
+
+Week 12 deployment checkpoint self-check   2026-12-02 20:33
+Group: ResearchRoots  (4 members): Xiangqi Wan (Serving lead); Hairui Yin (Cost and cloud lead); Mingsheng Zheng (Model lead; Demo and integration lead); Ruihao Zhang (Reliability lead)
+--------------------------------------------------------------------------------------------
+[PASS] A1 kv_bytes_per_token                         4/4  128 KiB per token and its variants
+[PASS] A2 max_users                                  4/4  52 users at 8k on one 80 GB GPU
+[PASS] A3 api_cost_per_1k_tasks                      4/4  $65.70 vs $214.20 per 1,000 tasks
+[PASS] A4 gpu_cost_per_1k_tasks                      4/4  idle time shows up in the price
+[PASS] A5 breakeven_tasks_per_month                  4/4  about 43,700 tasks a month
+[PASS] B1 CONFIG tuned and valid                     2/2  continuous, batch 128, 1 replica(s)
+[PASS] B2 loadtest_results.json matches a fresh run  3/3  results file matches a fresh run
+[PASS] B3 targets met at 10 users                    4/4  p95 TTFT 0.039 s, TPOT 5 ms, 103 tasks done (cold start 0.128 s)
+[PASS] B4 targets met at 100 users                   5/5  p95 TTFT 1.109 s, TPOT 54 ms, 164 tasks done (cold start 0.128 s)
+[PASS] B5 quality bar after quantization             2/2  quality 0.912 >= 0.86
+[PASS] B6 fewest replicas that work                  2/2  1 replica(s); no smaller count works with your settings
+[PASS] B7 claimed cost matches your numbers          2/2  claimed $8.37, recomputed $8.37
+[PASS] C1 idempotent orders (sequential retries)     6/6  20 orders, 20 charges, despite lost responses
+[PASS] C2 make_key                                   3/3  key built from run and step
+[PASS] C3 deploy/RUN.md                              3/3  one command, health, config
+[PASS] C4 deploy/runbook.md structure                3/3  three failures, each with detect, act, roll back
+--------------------------------------------------------------------------------------------
+COMPLETION CHECKLIST: 16/16 items
+AUTOGRADED POINTS: 55/55
+REPORT.md: 3755 words, sections found: 1,2,3,4,5,6,7,8, unfilled placeholders: 0
+(Parts D, E and F (45 points) and the quality of your runbook are read by the TA against the rubric; they are not scored here.)
