@@ -1,0 +1,8 @@
+# Frozen evidence must stay byte-identical on every OS (hashes are checked).
+# Never convert line endings for these paths, whatever core.autocrlf says.
+evaluation/**   -text
+data/snapshots/** -text
+checkpoints/**  -text
+experiments/**  -text
+config/default.json -text
+tests/fixtures/** -text

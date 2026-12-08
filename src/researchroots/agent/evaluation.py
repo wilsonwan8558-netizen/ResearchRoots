@@ -4,9 +4,10 @@ import json
 from pathlib import Path
 import time
 from jsonschema import Draft202012Validator
-from .agent import run_agent
-from .engine import ResearchEngine,ROOT
-from .mcp_client import connect,call
+from .native import run_agent
+from ..config import ROOT
+from ..data import load_snapshot
+from ..mcp.client import connect,call
 
 
 def frozen_suite():
@@ -19,7 +20,7 @@ def frozen_suite():
 
 async def protocol_checks(output_dir):
     out=Path(output_dir);out.mkdir(parents=True,exist_ok=True)
-    suite,digest=frozen_suite();engine=ResearchEngine();results=[]
+    suite,digest=frozen_suite();engine=load_snapshot();results=[]
     handshake={}
     async with connect(initialization=handshake) as session:
         schemas=await session.list_tools()

@@ -1,11 +1,16 @@
-"""Official MCP SDK stdio server. Stdout is protocol only; tools are read-only."""
+"""Official MCP SDK server (stdio by default). Stdout is protocol only; tools are read-only.
+
+Tools read the *current* corpus: the file named by RESEARCHROOTS_CORPUS_FILE (written by
+the API for a live search), otherwise the frozen snapshot. Tool names, schemas and
+behaviour are unchanged from the validated version.
+"""
 from functools import lru_cache
 import os
 from typing import Annotated,Literal,Generic,TypeVar
 from pydantic import BaseModel,ConfigDict,Field
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
-from .engine import ResearchEngine
+from ..data import load_corpus_file,load_snapshot
 
 
 T=TypeVar("T")
@@ -81,7 +86,9 @@ Limit=Annotated[int,Field(strict=True,ge=1,le=20)]
 
 
 @lru_cache(maxsize=1)
-def engine():return ResearchEngine()
+def engine():
+    path=os.getenv("RESEARCHROOTS_CORPUS_FILE")
+    return load_corpus_file(path) if path else load_snapshot()
 
 
 @mcp.tool(annotations=READ)

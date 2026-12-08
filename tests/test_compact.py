@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from researchroots.compact_fallback import CompactAssessment,CompactQwen,intent,evidence_sentences,run_compact
-from researchroots.providers import ProviderError
+from researchroots.agent.compact import CompactAssessment,CompactQwen,intent,evidence_sentences,run_compact
+from researchroots.agent.providers import ProviderError
 from pydantic import ValidationError
 
 class Parsing(unittest.TestCase):
@@ -36,8 +36,8 @@ class Safety(unittest.IsolatedAsyncioTestCase):
             r=await run_compact('Use get_paper_details for W0.',FailingFixture(),d)
             self.assertTrue(r['answer']['abstained']);self.assertEqual(r['metrics']['model_calls'],0)
     async def test_history_report_withholds_semantic_judgment(self):
-        from researchroots.engine import ResearchEngine
-        paper=next(p for p in ResearchEngine().papers.values() if p.counts_by_year)
+        from researchroots.data import load_snapshot
+        paper=next(p for p in load_snapshot().papers.values() if p.counts_by_year)
         with tempfile.TemporaryDirectory() as d:
             r=await run_compact('Use get_citation_history for '+paper.id,FailingFixture(),d)
             self.assertIsNotNone(r['answer']);self.assertTrue(r['answer']['abstained'])

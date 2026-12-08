@@ -8,7 +8,7 @@ from mcp.client.stdio import stdio_client
 
 
 @asynccontextmanager
-async def connect(timeout=20,initialization=None):
+async def connect(timeout=20,initialization=None,corpus_file=None):
     url=os.getenv("RESEARCHROOTS_MCP_URL")
     if url:
         from mcp.client.streamable_http import streamablehttp_client
@@ -19,8 +19,9 @@ async def connect(timeout=20,initialization=None):
                 yield session
         return
     # Do not forward model-provider secrets to a read-only academic server.
-    allowed={k:v for k,v in os.environ.items() if k in ("PATH","PYTHONPATH","SYSTEMROOT","TMPDIR")}
-    params=StdioServerParameters(command=sys.executable,args=["-B","-m","researchroots.mcp_server"],env=allowed)
+    allowed={k:v for k,v in os.environ.items() if k in ("PATH","PYTHONPATH","SYSTEMROOT","TMPDIR","TEMP","TMP","RESEARCHROOTS_ROOT")}
+    if corpus_file:allowed["RESEARCHROOTS_CORPUS_FILE"]=str(corpus_file)
+    params=StdioServerParameters(command=sys.executable,args=["-B","-m","researchroots.mcp.server"],env=allowed)
     async with stdio_client(params) as (read,write):
         async with ClientSession(read,write,read_timeout_seconds=timedelta(seconds=timeout)) as session:
             initialized=await session.initialize()

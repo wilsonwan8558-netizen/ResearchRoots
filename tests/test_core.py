@@ -6,10 +6,10 @@ from pathlib import Path
 import tempfile
 import unittest
 from urllib.error import HTTPError, URLError
-from researchroots.client import OpenAlexClient, RetrievalError
-from researchroots.graph import build_graph,analyze_graph,pagerank
+from researchroots.data.openalex import OpenAlexClient, RetrievalError
+from researchroots.ranking.graph import build_graph,analyze_graph,pagerank
 from researchroots.models import parse_work,deduplicate,abstract_text,doi_id
-from researchroots.ranking import DEFAULT,annual_growth,log_normalize,rank_papers,score_components,validate_config
+from researchroots.ranking.ranking import DEFAULT,annual_growth,log_normalize,rank_papers,score_components,validate_config
 
 FIXTURE=json.loads((Path(__file__).parent/"fixtures/synthetic_work.json").read_text())
 
@@ -109,7 +109,7 @@ class GraphTests(unittest.TestCase):
 
 class RankingTests(unittest.TestCase):
     def test_family_diagnostics_do_not_confirm_ambiguous_names(self):
-        from researchroots.validation import inspect_families
+        from researchroots.ranking.diagnostics import inspect_families
         p=work(1);p.title="Synthetic Mind Dreamer example"
         self.assertEqual(inspect_families([p],[],[])["Dreamer"][0]["match_kind"],"ambiguous_name_only")
 

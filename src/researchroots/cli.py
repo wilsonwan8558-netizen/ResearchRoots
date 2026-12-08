@@ -9,11 +9,11 @@ import sys
 import time
 import networkx as nx
 from . import __version__
-from .client import OpenAlexClient, RetrievalError, atomic_json
-from .graph import analyze_graph, build_graph
+from .data.openalex import OpenAlexClient, RetrievalError, atomic_json
+from .ranking.graph import analyze_graph, build_graph
 from .models import deduplicate, parse_work
-from .ranking import DEFAULT, rank_papers, validate_config
-from .validation import inspect_families
+from .ranking.ranking import DEFAULT, rank_papers, validate_config
+from .ranking.diagnostics import inspect_families
 
 
 def csv_rank(path, rows, mode):

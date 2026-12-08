@@ -4,17 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "researchroots"
-version = "0.1.0"
-description = "Explainable academic candidate rankings from OpenAlex citation data"
-requires-python = ">=3.10"
-dependencies = ["networkx==3.6.1"]
-
-[project.optional-dependencies]
-agent = ["mcp==1.26.0", "pydantic==2.12.5", "pydantic-settings==2.12.0", "httpx>=0.27,<1", "jsonschema>=4.20,<5"]
+version = "0.3.0"
+description = "Research literature explorer: OpenAlex retrieval, explainable root-paper rankings, citation graph and evidence-grounded AI analysis"
+requires-python = ">=3.11"
+dependencies = [
+  "networkx==3.6.1", "starlette>=1.0,<2", "uvicorn>=0.30", "httpx>=0.27,<1", "python-dotenv>=1.0",
+  "mcp==1.26.0", "pydantic==2.12.5", "pydantic-settings==2.12.0", "jsonschema>=4.20,<5",
+]
 
 [project.scripts]
 researchroots = "researchroots.cli:main"
-researchroots-stage4 = "researchroots.stage4_cli:main"
+researchroots-web = "researchroots.app:main"
+researchroots-agent = "researchroots.agent.cli:main"
+researchroots-mcp = "researchroots.mcp.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

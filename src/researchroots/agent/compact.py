@@ -14,10 +14,11 @@ import uuid
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from typing import Literal
-from .assessments import AgentAnswer,evidence_errors
-from .agent import observe
-from .mcp_client import connect,call
+from .schemas import AgentAnswer,evidence_errors
+from .native import observe
+from ..mcp.client import connect,call
 from .providers import HTTPProvider,ProviderError
+from ..config import settings
 
 class CompactAssessment(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -31,10 +32,11 @@ class CompactAssessment(BaseModel):
 class CompactQwen(HTTPProvider):
     name='local-compact-pipeline'
     model='qwen3:1.7b'
-    def __init__(self,base_url=None):
-        super().__init__(timeout=45,retries=0)
+    def __init__(self,base_url=None,model=None,timeout=45):
+        super().__init__(timeout=timeout,retries=0)
+        if model:self.model=model
         from .providers import OllamaProvider
-        self.base_url=OllamaProvider(base_url=base_url or os.getenv('RESEARCHROOTS_OLLAMA_URL','http://127.0.0.1:11434')).base_url
+        self.base_url=OllamaProvider(base_url=base_url or settings()['ollama_base_url']).base_url
     async def assess(self,query,paper,sentences):
         schema=CompactAssessment.model_json_schema()
         schema['properties']['evidence_index']['enum']=list(range(len(sentences)))
@@ -74,17 +76,17 @@ def evidence_sentences(abstract):
         if len(spans)==4:break
     return spans
 
-async def run_compact(query,provider,output_dir,**unused):
+async def run_compact(query,provider,output_dir,corpus_file=None,deadline=55,**unused):
     out=Path(output_dir)
     if out.exists() and any(out.iterdir()):raise ValueError('use a new empty output directory')
     out.mkdir(parents=True,exist_ok=True);start=time.monotonic();run_id=str(uuid.uuid4())
     calls=[];usage=[];observed={'papers':{},'edges':set()};answer=None;failure=None;rankings=None;degraded=None;model_calls=0
     def log(event,**kw):
-        with (out/'trace.jsonl').open('a') as f:f.write(json.dumps({'run_id':run_id,'time':datetime.now(timezone.utc).isoformat(),'event':event,**kw},ensure_ascii=False)+'\n')
+        with (out/'trace.jsonl').open('a',encoding='utf-8') as f:f.write(json.dumps({'run_id':run_id,'time':datetime.now(timezone.utc).isoformat(),'event':event,**kw},ensure_ascii=False)+'\n')
     log('start',query=query,mode='separate compact deterministic fallback',model=provider.model)
     try:
-        async with asyncio.timeout(55):
-            async with connect(timeout=10) as session:
+        async with asyncio.timeout(deadline):
+            async with connect(timeout=10,corpus_file=corpus_file) as session:
                 tools=await session.list_tools();schemas={t.name:t.inputSchema for t in tools.tools}
                 async def invoke(name,args):
                     errors=list(Draft202012Validator(schemas[name]).iter_errors(args));valid=not errors
@@ -153,5 +155,5 @@ async def run_compact(query,provider,output_dir,**unused):
              'provider_latencies_s':[u['latency_s'] for u in usage],'ttft_s':None,'input_tokens':sum(u.get('input_tokens') or 0 for u in usage),'output_tokens':sum(u.get('output_tokens') or 0 for u in usage),'usage_per_call':usage,'provider_events':[],
              'workflow':'deterministic MCP pipeline; tool validity is workflow validity, not LLM-selected tool capability','degraded_numerical_only':degraded is not None,'inference_settings':'compact mode 2048 context/512 output; deliberately different from baseline, not a controlled model-only comparison'}
     result={'answer':answer,'metrics':metrics,'degraded_result':degraded}
-    (out/'result.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')
+    (out/'result.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     return result|{'calls':calls}

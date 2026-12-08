@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-from .agent import run_agent
-from .engine import ROOT
+from .native import run_agent
+from ..config import ROOT,settings
 from .evaluation import evaluate,protocol_checks
-from .mcp_client import connect,call
+from ..mcp.client import connect,call
 from .providers import GeminiProvider,OllamaProvider,MockProvider,FallbackProvider
 
 
@@ -31,7 +31,7 @@ async def health():
     except (OSError,ValueError,TypeError,subprocess.SubprocessError):hardware["probe"]="not available on this platform"
     local_info={"runtime_path":shutil.which("ollama"),"access_verified":False,"inference_probe":"not performed by health; see measured evaluation", "model":"qwen3:1.7b"}
     try:
-        probe=OllamaProvider(base_url=os.getenv("RESEARCHROOTS_OLLAMA_URL","http://127.0.0.1:11434"),timeout=3,retries=0)
+        probe=OllamaProvider(base_url=settings()["ollama_base_url"],timeout=3,retries=0)
         tags,_=await probe.request(probe.base_url+"/api/tags",None,method="GET")
         artifact=next((t for t in tags.get("models",[]) if t.get("name")=="qwen3:1.7b"),None)
         local_info.update({"endpoint_reachable":True,"installed_artifact":artifact})
@@ -49,18 +49,18 @@ async def health():
 def provider_for(args):
     kwargs={"timeout":args.timeout,"retries":1}
     if args.provider=="mock":primary=MockProvider()
-    elif args.provider=="local":primary=OllamaProvider(model=args.model or "qwen3:1.7b",base_url=os.getenv("RESEARCHROOTS_OLLAMA_URL","http://127.0.0.1:11434"),**kwargs)
-    else:primary=GeminiProvider(model=args.model or "gemini-3.5-flash-lite",free_tier_confirmed=args.free_tier_confirmed,**kwargs)
+    elif args.provider=="local":primary=OllamaProvider(model=args.model or "qwen3:1.7b",base_url=settings()["ollama_base_url"],**kwargs)
+    else:primary=GeminiProvider(model=args.model or "gemini-3.5-flash-lite",**kwargs)
     if args.fallback=="local":
         if args.provider!="gemini":raise ValueError("local fallback is only supported for explicit Gemini primary")
-        primary=FallbackProvider(primary,OllamaProvider(base_url=os.getenv("RESEARCHROOTS_OLLAMA_URL","http://127.0.0.1:11434"),**kwargs))
+        primary=FallbackProvider(primary,OllamaProvider(base_url=settings()["ollama_base_url"],**kwargs))
     return primary
 
 
 def main(argv=None):
     from dotenv import load_dotenv
     load_dotenv(ROOT/".env",override=False)
-    parser=argparse.ArgumentParser(description="ResearchRoots Stage 4: offline MCP + bounded LLM agent")
+    parser=argparse.ArgumentParser(description="ResearchRoots agent tools: MCP health/protocol checks, single agent runs and the frozen 12-task evaluation")
     sub=parser.add_subparsers(dest="command",required=True)
     sub.add_parser("serve",help="start stdio MCP server; stdout reserved for protocol")
     sub.add_parser("health",help="actual MCP health and credential-presence-only provider status")
@@ -68,12 +68,12 @@ def main(argv=None):
     for command in ("agent","evaluate"):
         p=sub.add_parser(command);p.add_argument("--provider",choices=["gemini","local","mock"],required=True)
         p.add_argument("--model");p.add_argument("--fallback",choices=["none","local"],default="none")
-        p.add_argument("--free-tier-confirmed",action="store_true",help="ONLY after verifying a free-only eligible project; never enable billing")
         p.add_argument("--timeout",type=float,default=30);p.add_argument("--output-dir",required=True)
         if command=="agent":p.add_argument("--query",required=True)
+        p.add_argument("--pipeline",choices=["native","compact"],default="native",help="compact = deterministic MCP pipeline + compact local Qwen (provider ignored)")
     args=parser.parse_args(argv)
     if args.command=="serve":
-        from .mcp_server import main as serve
+        from ..mcp.server import main as serve
         serve();return 0
     async def run():
         if args.command=="health":
@@ -86,7 +86,14 @@ def main(argv=None):
         if args.command=="evaluate":
             # Do not run a dozen doomed API cases without credentials. Record a real
             # blocked probe with agent first; no mocked quality comparison is implied.
-            result=await evaluate(provider,args.output_dir)
+            if args.pipeline=="compact":
+                # Same frozen checker; only the runner is swapped, as in the original compact evaluation.
+                from . import evaluation
+                from .compact import CompactQwen,run_compact
+                evaluation.run_agent,original=run_compact,evaluation.run_agent
+                try:result=await evaluate(CompactQwen(),args.output_dir)
+                finally:evaluation.run_agent=original
+            else:result=await evaluate(provider,args.output_dir)
             print(json.dumps({k:v for k,v in result.items() if k!="cases"},indent=2));return 0
         result=await run_agent(args.query,provider,args.output_dir)
         print(json.dumps({"answer":result["answer"],"metrics":result["metrics"]},indent=2))
